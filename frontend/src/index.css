@@ -1,0 +1,74 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+    user-select: none;
+  }
+}
+
+.font-game {
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+}
+
+.font-display {
+  font-family: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+}
+
+@keyframes cubeFlash {
+  0% { opacity: 0; }
+  20% { opacity: 0.92; }
+  100% { opacity: 0; }
+}
+
+@keyframes bannerPop {
+  0% { transform: scale(0.5) translateY(-20px); opacity: 0; }
+  45% { transform: scale(1.08) translateY(0); opacity: 1; }
+  65% { transform: scale(0.98) translateY(0); opacity: 1; }
+  100% { transform: scale(1) translateY(0); opacity: 1; }
+}
+
+@keyframes shimmerSweep {
+  0% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(220%) skewX(-20deg); }
+}
+
+@keyframes floatSlow {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-5px); }
+}
+
+.animate-cube-flash {
+  animation: cubeFlash 0.85s ease-out forwards;
+}
+
+.animate-banner-pop {
+  animation: bannerPop 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-shimmer {
+  animation: shimmerSweep 2.2s infinite ease-in-out;
+}
+
+.animate-float-slow {
+  animation: floatSlow 2.6s ease-in-out infinite;
+}
+
+/* Custom sleek RPG scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.7);
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(251, 191, 36, 0.65);
+}

@@ -1,0 +1,110 @@
+name: Build & Release Windows Desktop App (.exe)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag name (e.g. v1.0.0) — leave empty to only upload artifact'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Build frontend (React + Vite)
+        working-directory: frontend
+        run: |
+          npm ci
+          npm run build
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install backend dependencies & run pytest
+        working-directory: backend
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          python -m pytest -v
+
+      - name: Package standalone Windows .exe (PyInstaller + pywebview)
+        shell: pwsh
+        run: |
+          pyinstaller `
+            --noconfirm `
+            --clean `
+            --onefile `
+            --noconsole `
+            --name JjapleStory-Windows-x64 `
+            --distpath dist `
+            --workpath build `
+            --specpath build `
+            --paths backend `
+            --add-data "frontend/dist;frontend_dist" `
+            --hidden-import uvicorn.logging `
+            --hidden-import uvicorn.loops `
+            --hidden-import uvicorn.loops.auto `
+            --hidden-import uvicorn.protocols `
+            --hidden-import uvicorn.protocols.http `
+            --hidden-import uvicorn.protocols.http.auto `
+            --hidden-import uvicorn.protocols.http.h11_impl `
+            --hidden-import uvicorn.protocols.websockets `
+            --hidden-import uvicorn.protocols.websockets.auto `
+            --hidden-import uvicorn.lifespan `
+            --hidden-import uvicorn.lifespan.on `
+            --hidden-import webview `
+            --collect-submodules webview `
+            --collect-data webview `
+            --collect-binaries webview `
+            --collect-all clr_loader `
+            --collect-all pythonnet `
+            backend/desktop_app.py
+
+      - name: Smoke-test compiled .exe
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\dist\JjapleStory-Windows-x64.exe" -ArgumentList "--smoke-test" -NoNewWindow -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Smoke test failed with exit code $($p.ExitCode)" }
+          Write-Host "Standalone .exe smoke test PASSED!"
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: JjapleStory-Windows-x64
+          path: dist/JjapleStory-Windows-x64.exe
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release_tag != ''
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || github.ref_name }}
+          name: 짭이플스토리 ${{ inputs.release_tag || github.ref_name }} (Windows 단일 실행 앱)
+          body: |
+            ## 짭이플스토리 — 20직업 2D 액션 RPG & 혜자 큐브 (Windows 데스크톱 앱)
+
+            ### 다운로드 및 바로 실행
+            1. 아래 **Assets**에서 `JjapleStory-Windows-x64.exe`를 다운로드합니다.
+            2. 더블클릭하면 **Python·Node.js 설치 없이** 전용 게임 앱 창이 바로 실행됩니다!
+            3. (선택) 상단 HUD의 **`AI: ... ⚙`** 버튼을 눌러 본인의 **Gemini API 키**를 입력하거나, PC에 설치된 **로컬 Ollama**와 자동 연동할 수 있습니다. (별도 설정 없이도 내장 스마트 AI NPC로 즉시 플레이 가능합니다!)
+            4. 캐릭터·인벤토리·잠재능력 장비 세이브 파일은 `%LOCALAPPDATA%\JjapleStory\jjaple_story.db`에 자동 영구 보관됩니다.
+          files: dist/JjapleStory-Windows-x64.exe

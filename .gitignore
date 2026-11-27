@@ -1,0 +1,31 @@
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+*.local
+
+# Python / Backend
+backend/.venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local SQLite DB & Private AI Settings (API keys never committed!)
+*.db
+*.db-wal
+*.db-shm
+ai_settings.json
+.env
+
+# PyInstaller build artifacts
+build/
+dist/
+*.spec
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
